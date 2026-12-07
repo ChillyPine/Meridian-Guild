@@ -13,7 +13,8 @@ import net.minecraft.network.chat.Component
 //       ┃ Carpentry 50 • Hunting 50
 object SkillsFormat : BridgeFormat {
     private val regex = Regex("""$botPrefix(\w+): avg ([\d.]+) \| (.+)""")
-    private val entryRegex = Regex("""([A-Za-z ]+?) (\d+)""")
+    // "Farming 60", or "Foraging 48 (88%)" with progress toward the next level.
+    private val entryRegex = Regex("""([A-Za-z ]+?) (\d+)(?: \((\d+)%\))?""")
 
     // Max levels used to highlight maxed skills; anything not listed defaults to 50.
     private val skillMax = mapOf(
@@ -23,10 +24,10 @@ object SkillsFormat : BridgeFormat {
 
     override fun format(plain: String): Component? {
         val (ign, avgStr, rest) = regex.matchEntire(plain)?.destructured ?: return null
-        // Leave the message untouched if any entry doesn't look like "Name 50".
+        // Leave the message untouched if any entry doesn't look like "Name 50" or "Name 48 (88%)".
         val skills = rest.split(" | ").map { entry ->
             val m = entryRegex.matchEntire(entry.trim()) ?: return null
-            m.groupValues[1] to m.groupValues[2].toInt()
+            Triple(m.groupValues[1], m.groupValues[2].toInt(), m.groupValues[3])
         }
         val avg = avgStr.toDouble()
 
@@ -35,7 +36,7 @@ object SkillsFormat : BridgeFormat {
             .append(hover("§7Skill Avg ${skillAvgColor(avg)}$avgStr", "§7Skill Average ${skillAvgColor(avg)}$avgStr"))
 
         // Four per row keeps each line inside the default chat width.
-        skills.forEachIndexed { i, (name, level) ->
+        skills.forEachIndexed { i, (name, level, progress) ->
             out.append(if (i % 4 == 0) "\n §8┃ " else " §8• ")
             val max = skillMax[name] ?: 50
             val color = when {
@@ -46,7 +47,9 @@ object SkillsFormat : BridgeFormat {
                 else -> "§7"
             }
             val status = if (level >= max) " §6§lMAXED" else ""
-            out.append(hover("§7$name $color$level", "§7$name $color$level§7/§6$max$status"))
+            val progressText = if (progress.isNotEmpty()) " §8($progress%)" else ""
+            val progressLine = if (progress.isNotEmpty()) "\n§7Progress to $color${level + 1}§7: §f$progress%" else ""
+            out.append(hover("§7$name $color$level$progressText", "§7$name $color$level§7/§6$max$status$progressLine"))
         }
 
         return out
