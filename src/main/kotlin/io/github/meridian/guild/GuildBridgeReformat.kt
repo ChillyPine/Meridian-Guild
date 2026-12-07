@@ -18,7 +18,7 @@ object GuildBridgeReformat : SwitchFeature(
     private val formattingRegex = Regex("§.")
 
     private val discordRegex = Regex(
-        """Guild > (?:\[[^\]]+] )?${Regex.escape(BOT_NAME)}(?: \[[^\]]+])?: \[D] ([^:]+): (.*)"""
+        """Guild > (?:[[^]]+] )?${Regex.escape(BOT_NAME)}(?: [[^]]+])?: [D] (.+?): (.*)"""
     )
 
     init {
